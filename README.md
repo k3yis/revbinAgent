@@ -31,7 +31,7 @@
 - **AI 题解（WP）链路**：删掉上游的 `wp` / `aiwp` 命令与「生成WP」按钮，改为**自动生成**；题解规范逐字使用上游 `skills/ctf-writeup/SKILL.md`
 - **题解落盘位置与自查**：落盘 `source/<题名>/<题名>_wp.md`（草稿 `<题名>_wp.draft.md`，重写一次仍不合规就降级为草稿）；自查只保留 格式（围栏闭合 / python 脚本块 / 无图片）、事实溯源、末尾脚本实跑 三项
 - **案件目录命名**：统一为 `cases/<题名>/`，分析日志 `cases/<题名>/<题名>_logs.md`
-- **经验库**：全局 `experience.md` 沿用上游口径（解出已验证 flag 自动入库 / `经验` `查经验` 手动）；本题 `case-notes.md` 为二开新增（harness 独占写入 + V1/V2/V3 机械核验，见 `docs/CASE-NOTES.md`）；题目暂存经验不再落盘（上游与本仓库都没有 `experience-pending.md` 这个文件；本题跨轮记忆只留 case-notes，`pendingExperience` 只在内存，发「保存」才写进 `experience.md`）
+- **经验库**：全局 `experience.md` 沿用上游口径（解出已验证 flag 自动入库 / `经验` `查经验` 手动）；本题 `case-notes.md` 为二开新增（harness 独占写入 + V1/V2/V3 机械核验，见 `docs/CASE-NOTES.md`）
 - 推理分析日志导出：更加详细地展现推理日志
 - 修改了主题配色
 - **`[VERIFY]` 校验加强**：`electron/verify-discipline.js` 新增 `SOLVER_ALGOS` / `CODE_ALGOS` 两组本地求解器实现清单与 `algoIsImplemented` / `algoRequiresCode` / `algoNamesForPrompt`；`validateCandidateAttempt` 会拒绝不在实现清单里的 `algo`，并对需要写脚本的算法要求给出 `code`
