@@ -1,0 +1,188 @@
+# 依赖（体积大，不入库）
+node_modules/
+
+# 编辑器 / 会话工具产物
+.zcode/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
+
+# 运行期产物：每题一个 CASE 证据目录（含题目答案，禁止入库）
+cases/
+
+# 题解落盘目录（source/<题名>/<题名>_wp.md 含真实 flag，禁止入库）
+source/
+
+# scripts/ 是运行期输出目录（生成的脚本/写题报告）；本目录下的一次性调试脚本不入库
+scripts/
+
+# 逆向解包/提取产物
+androguard.db
+*_so/
+*_extracted/
+*_decoded/
+*_decoded*/
+classes.dex
+so/
+apk_x/
+
+# 临时 / 凭据
+*.tmp
+*.bak
+.env
+env.json
+
+# 一次性调试脚本与产物（.tmp_xxx.js/.txt/.bin 等）：
+# 常含本机绝对路径、内网 IP、甚至明文口令，绝不入库
+.tmp_*
+!.tmp_solve_run/
+.tmp_solve_run/*
+!.tmp_solve_run/.gitkeep
+
+# 单测里的 Kali 账号密码一律走环境变量（KALI_HOST/KALI_USER/KALI_PASS），禁止硬编码。
+# 历史版本 tests/manual_dbg_*.js 曾写死真实口令，已清理。
+
+# 会话交接文档（含真实 flag/内网地址/本机路径，不入库）
+HANDOFF.md
+
+# 批跑/解题记录报告（含真实平台 flag 与本机路径，属运行期数据，不入库）
+批量解题记录报告.md
+*实战记录*.md
+
+# 打包产物（electron-builder 输出，体积大，不入库）
+dist/
+dist-*/
+
+# 便携版 exe（74MB 二进制）：只随 GitHub Release 分发，不入库
+RevBin.exe
+*.exe.sha256
+
+# 本地临时辅助脚本/输出（_build.cmd、_monitor.js、_*out.txt 等）
+_build*.cmd
+_build*.txt
+_*.js
+_*.log
+
+# Python 缓存（内置 pyc 助手运行/编译产物）
+__pycache__/
+*.pyc
+
+# 单测运行期产物（tests/test_scan_disguise.js 会释放出 stage2 中间文件）
+tests/_stage2.bin
+
+# 模拟器启动器：由 tools/mobile/emu_boot.py write-config 按**本机** MuMu 安装路径生成，
+# 每台机器都不同，绝不该入库（内容是两行写死的绝对路径）。
+tools/mobile/mumu_launch.bat
+
+# emu_trace 端到端测试现场生成物（fixture 由 make_dispatch_fixture.py 重建，不入库）
+tests/fixtures/dispatch_fixture
+tests/fixtures/trace.json
+tests/fixtures/run_trace.py
+tests/fixtures/run_apply.py
+
+# 解题过程留下的临时产物（AI 写出的中间文件）
+payload.bin
+rks.txt
+sbox_S.bin
+
+# 回归题集：真实赛题二进制体积大、属第三方题目，不入库（只保留 expect.json 与说明）。
+# 本地准备：把题目文件放到 tests/regression/<case>/ 下（文件名见各 expect.json 的 main 字段）。
+tests/regression/*/*
+!tests/regression/*/expect.json
+!tests/regression/README.md
+
+# 自动测试运行期产物（日志/汇总，每次跑都变，不入库）
+autotest-logs/
+autotest-summary.json
+autotest-run.log
+
+# 自动测试：题目清单/尝试记录（运行期数据，不入库）
+_reverse_full.json
+autotest-attempted.json
+
+# 逆向调试过程残留（反汇编输出、内存/常量表 dump、临时二进制切片）
+# 这些是解题时落在仓库根的中间产物，曾被误提交进历史，现已 untrack 并在此拦截。
+dis.txt
+disasm.txt
+dis_prologue.txt
+full_disasm.txt
+dump.txt
+strings.txt
+kanxue_api.py
+kanxue_api.txt
+*.bin
+payload.bin
+classes.dex
+sbox_S.bin
+
+# 运行期汇总（本机数据，不入库）
+autotest-summary.json
+mid-bank-summary.json
+p1-verify-summary.json
+solved-challenges.json
+skipped-challenges.json
+
+# 解题时的临时 dump（all.txt / t1.txt / prompt.txt 这类短名 .txt）：内容是原始反汇编、
+# 内存转储或整段提示词，常带**真实 flag 与本机绝对路径**，属泄漏级。
+# 这些文件曾长期躺在仓库根、却没有任何规则拦截 —— 一次 `git add .` 就会入库。
+/all.txt
+/all_raw.txt
+/chk.txt
+/find1.txt
+/prompt.txt
+/sub1.txt
+/t1.txt
+/t2.txt
+/t3.txt
+/t3sum.txt
+
+# ── 跑检测/分析时落在仓库根的派生产物（纯垃圾，可重新生成）──────────────
+# jadx 全量反编译输出（一次就 2805 个 .java / 24MB）
+/work_jadx/
+# APK 解包（dex/so/manifest）
+/extract/
+# so 分析工作目录（IDA .i64 数据库 + dump）
+/work_so/
+/_work_so/
+
+# run_python 运行归档（archiveRunPython）：没有活动题目时 cwd 会回落到仓库根，
+# 于是 _last_run.py / _runs.md / _history/ 直接砸在根目录 —— 30KB 级，不进库
+/_history/
+/_last_run.py
+/_runs.md
+
+# 手写临时诊断跑测脚本（官方跑法是 tests/run-all.mjs）
+tests/_one.js
+tests/_runner.js
+tests/_runner_out.txt
+
+# 解题临时工作区（题目解包产物 + 一次性脚本 + pydeps，体积大且含题目答案）
+/work/
+
+# DeepSeek Harness 项目级技能插件（含 re-workspace 总规范）——本 fork 不发布，
+# 目录已删除；规则留作兜底，避免以后误加回。
+/.dsh/
+
+# ── 运行期 / 本机数据（可能含 API Key、Kali 口令、MCP Token、真实 flag）──────
+# 说明：docs/CONFIG.md 与 docs/DATA-MODEL.md 都写着「这些文件在 .gitignore」，
+# 但历史上 .gitignore 里其实一条对应规则都没有。无头工具在桌面端 userData
+# 不存在时（tools/headless/electron-shim.cjs 默认回落 REPO_ROOT/runtime-data）
+# 会把配置写进仓库内的 runtime-data/config.json —— 一次 `git add -A`
+# 就会把 apiKey / ctf2Token / Kali 口令推上去。以下规则补齐。
+/runtime-data/
+/config/secrets.json
+/private/
+/preferences/
+/backups/
+/index/
+/exports/
+/knowledge/
+/references/
+/scan/
+/misc/
+/mcp-harness/
+

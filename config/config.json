@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "workspaceName": "RevBin-Workspace",
+  "language": "zh-CN",
+  "paths": {
+    "wikiDir": "wiki",
+    "skillsDir": "skills"
+  },
+  "cases": {
+    "defaultStatus": "active",
+    "defaultCompetition": "未分类"
+  },
+  "search": {
+    "engine": "sqlite",
+    "maxBodyBytes": 262144,
+    "maxResults": 50
+  },
+  "writeup": {
+    "defaultStyle": "short",
+    "vaultPath": ""
+  },
+  "backup": {
+    "retain": 30
+  }
+}

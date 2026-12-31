@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'">
+  <title>RevBin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- 图标库本地化（原为 cdnjs 直链）。
+       为什么改：实测本机到 cdnjs 会超时 16s，`<link>` 是**阻塞解析**的——
+       样式表迟迟不返回时，后面的 <script> 全部不执行，表现为启动卡住/白屏。
+       CTF 环境常在内网/离线，必须零网络依赖。 -->
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+</head>
+<body>
+  <!-- 自定义标题栏 -->
+  <div class="titlebar">
+    <div class="titlebar-drag">
+      <span class="brand-title">RevBin</span>
+    </div>
+    <div class="titlebar-actions">
+      <button id="btn-settings" class="titlebar-btn" title="设置">设置</button>
+    </div>
+    <div class="titlebar-controls">
+      <button id="btn-minimize" class="titlebar-btn" title="最小化">—</button>
+      <button id="btn-maximize" class="titlebar-btn" title="最大化">□</button>
+      <button id="btn-close" class="titlebar-btn btn-close" title="关闭">×</button>
+    </div>
+  </div>
+
+  <!-- 主内容区域 -->
+  <div class="main-container" id="main-container">
+    <!-- 左侧面板 -->
+    <div class="panel panel-left">
+      <!-- 文件拖入区域 -->
+      <div class="section file-drop-section">
+        <div class="section-header">
+          <span>文件分析</span>
+        </div>
+        <div id="file-drop-zone" class="file-drop-zone">
+          <div class="drop-text">拖入文件到此处</div>
+          <div class="drop-hint">支持 APK / EXE / ELF / SO / DEX / PYC / JAR / WASM</div>
+          <button id="btn-select-file" class="btn btn-secondary">选择文件</button>
+        </div>
+      </div>
+
+      <!-- 文件信息显示 -->
+      <div id="file-info-panel" class="section file-info-section" style="display: none;">
+        <div class="section-header">
+          <span>文件信息</span>
+          <button id="btn-clear-file" class="btn-icon" title="清除">清除</button>
+        </div>
+        <div class="file-info-content">
+          <div class="info-row">
+            <span class="info-label">文件名</span>
+            <span id="info-filename" class="info-value">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">类型</span>
+            <span id="info-filetype" class="info-value type-badge">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">大小</span>
+            <span id="info-filesize" class="info-value">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">MD5</span>
+            <span id="info-md5" class="info-value hash-value">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">SHA256</span>
+            <span id="info-sha256" class="info-value hash-value">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 工具快捷按钮 -->
+      <div class="section tools-section">
+        <div class="section-header">
+          <span>手动工具</span>
+          <button class="btn-collapse collapsed" id="btn-collapse-tools" title="收缩/展开手动工具">
+            <i class="fas fa-chevron-up"></i>
+          </button>
+        </div>
+        <div class="tools-content collapsed" id="tools-content">
+          <div class="tools-category">
+            <div class="category-header" data-category="binary">
+              <span>二进制 / 脱壳</span>
+              <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="tools-grid category-content" id="category-binary">
+              <button class="tool-btn" data-tool="ida" title="IDA Pro - 静态分析">
+                <span>IDA</span>
+              </button>
+              <button class="tool-btn" data-tool="die" title="DIE - 查壳">
+                <span>DIE</span>
+              </button>
+              <button class="tool-btn" data-tool="upx" title="UPX - 脱壳">
+                <span>UPX</span>
+              </button>
+            </div>
+          </div>
+          <div class="tools-category">
+            <div class="category-header" data-category="android">
+              <span>安卓 / APK</span>
+              <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="tools-grid category-content" id="category-android">
+              <button class="tool-btn" data-tool="jeb" title="JEB - Android分析">
+                <span>JEB</span>
+              </button>
+              <button class="tool-btn" data-tool="jadx" title="jadx - DEX→Java">
+                <span>jadx</span>
+              </button>
+              <button class="tool-btn" data-tool="apktool" title="apktool - APK解包">
+                <span>apktool</span>
+              </button>
+            </div>
+          </div>
+          <div class="tools-category">
+            <div class="category-header" data-category="python">
+              <span>Python 字节码</span>
+              <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="tools-grid category-content" id="category-python">
+              <button class="tool-btn" data-tool="pycdc" title="pycdc - Python字节码反编译">
+                <span>pycdc</span>
+              </button>
+              <button class="tool-btn" data-tool="pycdas" title="pycdas - Python字节码反汇编">
+                <span>pycdas</span>
+              </button>
+            </div>
+          </div>
+          <div class="tools-category">
+            <div class="category-header" data-category="other">
+              <span>其他</span>
+              <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="tools-grid category-content" id="category-other">
+              <button class="tool-btn" data-tool="burp" title="BurpSuite - Web/JS 流量抓包">
+                <span>Burp</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Android 模拟器状态 -->
+      <div class="section emulator-section">
+        <div class="section-header">
+          <span>Android</span>
+          <span id="emulator-status" class="status-dot status-offline"></span>
+          <button class="btn-collapse collapsed" id="btn-collapse-emulator" title="收缩/展开 Android">
+            <i class="fas fa-chevron-up"></i>
+          </button>
+        </div>
+        <div class="emulator-content collapsed" id="emulator-content">
+          <div class="emulator-actions">
+            <button id="btn-check-emulator" class="btn btn-small">检查状态</button>
+            <button id="btn-frida-ps" class="btn btn-small" title="查看模拟器中的 Frida 进程">Frida 进程</button>
+            <button id="btn-install-apk" class="btn btn-small" disabled>安装 APK</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 本地MCP服务列表 -->
+      <div class="section mcp-section">
+        <div class="section-header">
+          <span>本地MCP服务列表</span>
+          <button class="btn-collapse collapsed" id="btn-collapse-mcp" title="收缩/展开本地MCP服务列表">
+            <i class="fas fa-chevron-up"></i>
+          </button>
+        </div>
+        <div class="mcp-content collapsed" id="mcp-content">
+          <div class="mcp-grid">
+            <button id="btn-ida-mcp" class="mcp-btn" title="IDA MCP - 静态分析集成">
+              <span>IDA MCP</span>
+              <span id="ida-mcp-status" class="status-dot status-offline"></span>
+            </button>
+            <button id="btn-jeb-mcp" class="mcp-btn" title="JEB MCP - Android分析集成">
+              <span>JEB MCP</span>
+              <span id="jeb-mcp-status" class="status-dot status-offline"></span>
+            </button>
+            <button id="btn-burp-mcp" class="mcp-btn" title="Burp MCP - Web/JS 逆向流量分析">
+              <span>Burp MCP</span>
+              <span id="burp-mcp-status" class="status-dot status-offline"></span>
+            </button>
+            <button id="btn-browser-mcp" class="mcp-btn" title="联网 - 内置必应搜索 + 网页正文抓取（无需配置）">
+              <span>联网</span>
+              <span id="browser-mcp-status" class="status-dot status-offline"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kali（WSL2 通道）：左侧面板的 Kali 控制区已从 GUI 移除。
+           通道本身保留（设置 → Kali 里的通道/发行版/SSH 配置 + AI 的 `kali` 命令照常可用）。 -->
+    </div>
+
+    <!-- 左侧分割线 -->
+    <div class="resize-handle resize-handle-left" id="resize-left"></div>
+
+    <!-- 中间面板 -->
+    <div class="panel panel-center">
+      <!-- 标签页切换 -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="ai-chat">AI 分析</button>
+      </div>
+
+      <!-- AI 对话区域 -->
+      <div id="tab-ai-chat" class="tab-content active">
+        <div id="chat-messages" class="chat-messages">
+          <div class="message message-system">
+            <div class="message-content">
+              <div class="message-text welcome-text">
+                <!-- 欢迎语：身份 / 能干什么 / 怎么开始（对应 CSS 里“身份·能力边界·协作方式”三段）。
+                     2026-12：原稿三句都带卖萌口癖 +「别指望自动解出所有题」的自嘲，二开对外不合适，
+                     按「说明功能、不吹、不承诺自动解题」重写。改这里不用动 CSS/JS，无测试断言引用。 -->
+                <p class="welcome-lead">我是 <strong>RevBin 文件分析助手</strong>，可以读文件、调用本地工具、写脚本，辅助你完成逆向分析。</p>
+                <p class="welcome-lead">支持 APK / EXE / ELF / SO / DEX / PYC / JAR / WASM；可调用 IDA、x64dbg、jadx、Frida 等本地工具，做反编译、脱壳、动态调试，也能生成解密脚本、Hook 脚本和反调试绕过方案。</p>
+                <p class="welcome-foot">先在左侧<strong>拖入文件</strong>，再告诉我题目、目标或你目前的思路，分析会更有针对性。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <button id="btn-scroll-bottom" class="scroll-to-bottom" title="回到底部">
+            <span>回到底部</span>
+            <span class="scroll-new-hint"></span>
+          </button>
+          <div class="input-toolbar">
+            <button class="toolbar-btn" id="btn-attach-file" title="发送当前文件信息">文件信息</button>
+            <button class="toolbar-btn" id="btn-resume-session" title="恢复上次中断的对话">恢复对话</button>
+            <button class="toolbar-btn" id="btn-clear-chat" title="清空对话">清空对话</button>
+            <!-- token / 时长仪表：只读。长链解题靠它判断"烧了多少"，但数字绝不进提示词 -->
+            <span id="claude-token-meter" class="token-meter" title="本次运行累计 token 用量">token: --</span>
+          </div>
+          <div class="input-row">
+            <textarea id="chat-input" class="chat-input" placeholder="输入问题或指令..." rows="1"></textarea>
+            <button id="btn-send" class="btn btn-primary" title="发送">发送</button>
+          </div>
+          <div class="quick-actions">
+            <button class="quick-btn" data-action="analyze">分析文件</button>
+            <button class="quick-btn" data-action="decrypt">生成解密脚本</button>
+            <button class="quick-btn" data-action="hook">生成Hook脚本</button>
+            <button class="quick-btn" data-action="bypass">反调试绕过</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧分割线 -->
+    <div class="resize-handle resize-handle-right" id="resize-right"></div>
+
+    <!-- 右侧面板 -->
+    <div class="panel panel-right">
+      <!-- 工具输出日志 -->
+      <div class="section log-section">
+        <div class="category-header" data-category="log">
+          <span>输出日志</span>
+          <div>
+            <button id="btn-clear-log" class="btn-icon-small" title="清空日志">清空</button>
+            <i class="fas fa-chevron-down"></i>
+          </div>
+        </div>
+        <div id="category-log" class="log-output">
+          <div class="log-line log-info">
+            <span class="log-time">[00:00:00]</span>
+            <span class="log-text">系统就绪，等待文件输入...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Frida Hook 日志 -->
+      <div class="section frida-section">
+        <div class="category-header collapsed" data-category="frida">
+          <span>Frida Hook 日志</span>
+          <div>
+            <span id="frida-status" class="status-dot status-offline" style="margin-right: 8px;"></span>
+            <i class="fas fa-chevron-down"></i>
+          </div>
+        </div>
+        <div id="category-frida" class="frida-output collapsed">
+          <div class="placeholder-text-small">
+            <p>Frida 未连接</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快捷方式 -->
+      <div class="section actions-section">
+        <div class="category-header collapsed" data-category="actions">
+          <span>快捷方式</span>
+          <i class="fas fa-chevron-down"></i>
+        </div>
+        <div id="category-actions" class="actions-list collapsed">
+          <button id="btn-auto-analyze" class="action-btn" disabled>
+            <span>自动分析</span>
+          </button>
+          <button id="btn-deploy-frida" class="action-btn" disabled>
+            <span>部署Frida</span>
+          </button>
+          <button id="btn-run-hook" class="action-btn" disabled>
+            <span>运行Hook</span>
+          </button>
+          <button id="btn-generate-script" class="action-btn" disabled>
+            <span>生成脚本</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div id="settings-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>设置</h3>
+        <button id="btn-close-modal" class="btn-icon" title="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-group">
+          <h4>工具路径</h4>
+          <div class="setting-row">
+            <label>IDA Pro</label>
+            <input type="text" id="setting-ida" class="input" placeholder="IDA路径">
+          </div>
+          <div class="setting-row">
+            <label>DIE</label>
+            <input type="text" id="setting-die" class="input" placeholder="DIE路径">
+          </div>
+          <div class="setting-row">
+            <label>JEB</label>
+            <input type="text" id="setting-jeb" class="input" placeholder="JEB路径">
+          </div>
+          <div class="setting-row">
+            <label>jadx</label>
+            <input type="text" id="setting-jadx" class="input" placeholder="jadx路径">
+          </div>
+          <div class="setting-row">
+            <label>pycdc</label>
+            <input type="text" id="setting-pycdc" class="input" placeholder="pycdc路径">
+          </div>
+          <div class="setting-row">
+            <label>UPX</label>
+            <input type="text" id="setting-upx" class="input" placeholder="UPX路径">
+          </div>
+          <div class="setting-row">
+            <label>apktool</label>
+            <input type="text" id="setting-apktool" class="input" placeholder="apktool路径">
+          </div>
+          <div class="setting-row">
+            <label>Godot 解包 (GDRE)</label>
+            <input type="text" id="setting-gdre_tools" class="input" placeholder="gdre_tools.exe路径">
+          </div>
+          <div class="setting-row">
+            <label>dnSpy (.NET)</label>
+            <input type="text" id="setting-dnspy" class="input" placeholder="dnSpy.exe 或 dnSpy.Console.exe路径">
+          </div>
+          <div class="setting-row">
+            <label>GoReSym (Go)</label>
+            <input type="text" id="setting-goresym" class="input" placeholder="可留空自动查找（按 GORESYM_PATH / C:\tools\GoReSym 等候选目录探测）；或填 GoReSym.exe / 所在目录">
+          </div>
+          <div class="setting-row">
+            <label>x64dbg</label>
+            <input type="text" id="setting-x64dbg" class="input" placeholder="可留空自动查找；或填 x64dbg.exe / x32dbg.exe 路径（同目录 plugins 需有 x64dbg_mcp 插件）">
+          </div>
+          <div class="setting-row">
+            <label>x64dbg 桥接端口</label>
+            <input type="number" id="setting-x64dbg-port" class="input" placeholder="27042">
+          </div>
+          <div class="setting-row">
+            <label>x64dbg 桥接 Token</label>
+            <input type="password" id="setting-x64dbg-token" class="input" placeholder="留空=不鉴权（插件 Settings > Token 设置后才填）">
+          </div>
+          <div class="setting-row">
+            <label>x64dbg 超时(ms)</label>
+            <input type="number" id="setting-x64dbg-timeout" class="input" placeholder="120000（0=不限时）">
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>模拟器设置</h4>
+          <div class="setting-row">
+            <label>ADB路径</label>
+            <input type="text" id="setting-adb" class="input" placeholder="nox_adb路径">
+          </div>
+          <div class="setting-row">
+            <label>ADB端口</label>
+            <input type="number" id="setting-adb-port" class="input" placeholder="62025">
+          </div>
+          <div class="setting-row">
+            <label>Frida端口</label>
+            <input type="number" id="setting-frida-port" class="input" placeholder="27042">
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>AI 接口（留空则读取 CCSwitch 环境变量）</h4>
+          <div class="setting-row">
+            <label>Base URL</label>
+            <input type="text" id="setting-ai-baseurl" class="input" placeholder="https://your-api-endpoint.example.com">
+          </div>
+          <div class="setting-row">
+            <label>API Key</label>
+            <input type="password" id="setting-ai-key" class="input" placeholder="留空沿用环境变量">
+          </div>
+          <div class="setting-row">
+            <label>模型</label>
+            <input type="text" id="setting-ai-model" class="input" placeholder="glm-5.3">
+          </div>
+          <div class="setting-row">
+            <label>快速模型（分级）</label>
+            <input type="text" id="setting-ai-fastmodel" class="input" placeholder="留空=禁用分级（全部走主模型）">
+          </div>
+          <div class="setting-row">
+            <label>max_tokens</label>
+            <input type="number" id="setting-ai-maxtokens" class="input" placeholder="32768">
+          </div>
+          <div class="setting-row">
+            <label>&nbsp;</label>
+            <button id="btn-test-ai" class="btn btn-small">测试AI连接</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>MCP 服务</h4>
+          <div class="setting-row">
+            <label>IDA MCP</label>
+            <input type="text" id="setting-mcp-ida" class="input" placeholder="http://127.0.0.1:13337/mcp">
+          </div>
+          <div class="setting-row">
+            <label>JEB MCP</label>
+            <input type="text" id="setting-mcp-jeb" class="input" placeholder="http://127.0.0.1:16161/mcp">
+          </div>
+          <div class="setting-row">
+            <label>JEB MCP 目录</label>
+            <input type="text" id="setting-mcp-jeb-script" class="input" placeholder="server.py 所在目录（可选）">
+          </div>
+          <div class="setting-row">
+            <label>Burp MCP</label>
+            <input type="text" id="setting-mcp-burp" class="input" placeholder="http://127.0.0.1:9876">
+          </div>
+          <div class="setting-row">
+            <label>Burp 启动</label>
+            <input type="text" id="setting-burp" class="input" placeholder="Start.bat 路径">
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>CTF² 平台（DASCTF Agent Arena）</h4>
+          <div class="setting-row">
+            <label>MCP 地址</label>
+            <input type="text" id="setting-ctf2-url" class="input" placeholder="https://ctf2.dasctf.com/api/ai/v1/mcp">
+          </div>
+          <div class="setting-row">
+            <label>访问 Token</label>
+            <input type="password" id="setting-ctf2-token" class="input" placeholder="平台「凭证」页创建的 Token">
+          </div>
+          <div class="setting-row">
+            <label>附件下载目录</label>
+            <input type="text" id="setting-ctf2-dir" class="input" placeholder="留空=应用数据目录\platform-downloads">
+          </div>
+          <div class="setting-row">
+            <label>&nbsp;</label>
+            <button id="btn-test-ctf2" class="btn btn-small">测试平台连接</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>Web/JS 逆向</h4>
+          <div class="setting-row">
+            <label>浏览器路径</label>
+            <input type="text" id="setting-web-browser" class="input" placeholder="留空自动探测 Chrome/Edge">
+          </div>
+          <div class="setting-row">
+            <label>Burp代理端口</label>
+            <input type="number" id="setting-web-proxy" class="input" placeholder="8080">
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>Kali（WSL2 优先）</h4>
+          <div class="setting-row">
+            <label>执行通道</label>
+            <select id="setting-kali-transport" class="input">
+              <option value="auto">自动（优先 WSL2）</option>
+              <option value="wsl">WSL2</option>
+              <option value="ssh">SSH（旧 VMware/远程机）</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label>WSL 发行版</label>
+            <input type="text" id="setting-kali-distro" class="input" placeholder="留空自动（如 kali-linux）">
+          </div>
+          <div class="setting-row">
+            <label>&nbsp;</label>
+            <button id="btn-kali-wsl-check" class="btn btn-small">检测 WSL 环境</button>
+          </div>
+          <div class="setting-row">
+            <label>SSH 地址</label>
+            <input type="text" id="setting-kali-host" class="input" placeholder="仅 SSH 通道使用，如 127.0.0.1">
+          </div>
+          <div class="setting-row">
+            <label>SSH 端口</label>
+            <input type="number" id="setting-kali-port" class="input" placeholder="22">
+          </div>
+          <div class="setting-row">
+            <label>SSH 用户</label>
+            <input type="text" id="setting-kali-user" class="input" placeholder="kali">
+          </div>
+          <div class="setting-row">
+            <label>SSH 密码</label>
+            <input type="password" id="setting-kali-pass" class="input" placeholder="kali">
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>输出目录</h4>
+          <div class="setting-row">
+            <label>脚本/WP目录</label>
+            <input type="text" id="setting-scripts-dir" class="input" placeholder="留空 = 应用目录/scripts">
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>智能分析</h4>
+          <div class="setting-info">
+            <p>内置 ctf-agent 智能分析引擎</p>
+            <p>支持：APK/PE/ELF/DEX/PYC/JAR/.NET/Lua 逆向分析</p>
+            <p>功能：自动识别算法、生成脚本、反调试绕过</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-save-settings" class="btn btn-primary">保存</button>
+        <button id="btn-cancel-settings" class="btn btn-secondary">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用输入弹窗（替代 prompt()） -->
+  <div id="prompt-modal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 id="prompt-title">输入</h3>
+        <button id="btn-prompt-cancel" class="btn-icon" title="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="prompt-message" style="margin-bottom: 8px;"></p>
+        <input type="text" id="prompt-input" class="input" style="width: 100%;" />
+      </div>
+      <div class="modal-footer">
+        <button id="btn-prompt-ok" class="btn btn-primary">确定</button>
+        <button id="btn-prompt-cancel2" class="btn btn-secondary">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/scroll-follow.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

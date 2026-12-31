@@ -1,0 +1,33 @@
+# 统一换行符：仓库内一律 LF，Windows 脚本保留 CRLF
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 保持原样的二进制类型
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.xlsx binary
+*.xls binary
+*.zip binary
+*.7z binary
+*.exe binary
+*.dll binary
+*.so binary
+*.bin binary
+*.db binary
+*.sqlite binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+
+# 让 GitHub 不要把 wiki/docs 统计成主要语言
+docs/** linguist-documentation
+wiki/** linguist-documentation
+skills/** linguist-documentation
+templates/** linguist-documentation

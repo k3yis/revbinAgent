@@ -1,0 +1,78 @@
+{
+  "name": "revbin",
+  "version": "1.12.0",
+  "description": "CTF 逆向 AI 解题工作台：Electron 桌面应用，AI 工具循环（Tool-Use）+ 本地验证闭环，通过 MCP 接入 IDA/JEB/Burp，内置 14 个逆向方法论技能与 64 篇可检索知识库、64 个 AI 可调用工具（含 z3_solve 符号求解、smc_dump 自修改代码还原、func_probe 函数探针、riscv_probe 跨架构取值），支持本地 PE 与 Kali 远程 ELF 定向动态调试",
+  "main": "electron/main.js",
+  "license": "MIT",
+  "author": "k3yis",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k3yis/revbinAgent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/k3yis/revbinAgent/issues"
+  },
+  "homepage": "https://github.com/k3yis/revbinAgent#readme",
+  "keywords": [
+    "ctf",
+    "reverse-engineering",
+    "frida",
+    "ida",
+    "android",
+    "apk",
+    "electron",
+    "security"
+  ],
+  "scripts": {
+    "start": "electron .",
+    "build:exe": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "crypto-js": "^4.2.0",
+    "sm-crypto": "^0.3.13",
+    "ssh2": "^1.16.0"
+  },
+  "build": {
+    "appId": "com.revbin.app",
+    "productName": "RevBin",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "skills/**/*",
+      "wiki/**/*",
+      "assets/icons/**/*",
+      "package.json",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,readme.md,*.ts,*.map}",
+      "!cases/**",
+      "!scripts/**",
+      "!dist/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "electron/pyc_decompile.py"
+    ],
+    "win": {
+      "icon": "assets/icons/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "RevBin.exe"
+    },
+    "compression": "maximum"
+  }
+}
